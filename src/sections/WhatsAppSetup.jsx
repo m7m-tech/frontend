@@ -8,6 +8,7 @@ import { WA_STATE } from "../services/whatsappService";
 import RouteXLogo from "../components/layout/RouteXLogo";
 import WhatsAppQr from "../components/whatsapp/WhatsAppQr";
 import { NON_APPROVED_STATUSES } from "../services/companyService";
+import { isFleetOwner } from "../utils/roles";
 
 const STEPS = [
   "Open WhatsApp on the phone you use for your business",
@@ -180,10 +181,13 @@ const LogoutLink = () => {
 
 const WhatsAppSetup = () => {
   const { user, isAuthenticated } = useAuth();
-  const { companyId, isResolving } = useCompany();
+  const { companyId: storeId, isResolving } = useCompany();
+  // The WhatsApp API derives the store from the session; this id only scopes the cache.
+  const companyId = storeId || user?.id || user?.email;
 
   if (!isAuthenticated || !localStorage.getItem("token")) return <Navigate to="/login" replace />;
   if (NON_APPROVED_STATUSES.has(user?.status)) return <Navigate to="/account-under-review" replace />;
+  if (isFleetOwner(user)) return <Navigate to="/fleet" replace />;
 
   if (isResolving) {
     return (

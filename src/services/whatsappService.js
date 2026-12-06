@@ -1,13 +1,14 @@
 import api from "../api/axios";
 import { unwrap } from "../api/envelope";
 
-// Endpoints (gateway Swagger /api/docs + Postman "1. WhatsApp Management"):
-//   POST /whatsapp/connect        { companyId }
-//   GET  /whatsapp/qr?companyId=  (Postman shows a GET body; browsers can't
-//                                  send one — Swagger documents the query param)
-//   GET  /whatsapp/status?companyId=
-//   POST /whatsapp/disconnect     { companyId }
-// The legacy /whatsapp_get_status-style routes in Postman return 404.
+// Postman "6. WhatsApp (SMALL_BUSINESS)". The store is derived from the JWT —
+// companyId is optional and ignored — so none is sent. The `companyId`
+// arguments below only scope the client-side cache.
+//   POST /whatsapp/connect        {}
+//   GET  /whatsapp/qr
+//   GET  /whatsapp/status
+//   POST /whatsapp/disconnect     {}
+//   POST /whatsapp/send-message   { to, message }  (see accountService)
 
 export const WA_STATE = {
   CONNECTED: "connected",
@@ -62,9 +63,9 @@ export const extractQr = (payload) => {
   return null;
 };
 
-export const getWhatsAppStatus = async (companyId, { signal } = {}) => {
+export const getWhatsAppStatus = async (_scope, { signal } = {}) => {
   try {
-    const { data } = await api.get("/whatsapp/status", { params: { companyId }, signal });
+    const { data } = await api.get("/whatsapp/status", { signal });
     return normalizeStatus(data);
   } catch (error) {
     // A 404 for this company's session is the backend saying "nothing set up".
@@ -73,14 +74,14 @@ export const getWhatsAppStatus = async (companyId, { signal } = {}) => {
   }
 };
 
-export const connectWhatsApp = async (companyId) => {
-  const { data } = await api.post("/whatsapp/connect", { companyId });
+export const connectWhatsApp = async () => {
+  const { data } = await api.post("/whatsapp/connect", {});
   return normalizeStatus(data);
 };
 
-export const getWhatsAppQr = async (companyId, { signal } = {}) => {
+export const getWhatsAppQr = async (_scope, { signal } = {}) => {
   try {
-    const { data } = await api.get("/whatsapp/qr", { params: { companyId }, signal });
+    const { data } = await api.get("/whatsapp/qr", { signal });
     return { qr: extractQr(data), status: normalizeStatus(data) };
   } catch (error) {
     // QR not generated yet (or no longer needed) — keep waiting via status.
@@ -89,7 +90,7 @@ export const getWhatsAppQr = async (companyId, { signal } = {}) => {
   }
 };
 
-export const disconnectWhatsApp = async (companyId) => {
-  const { data } = await api.post("/whatsapp/disconnect", { companyId });
+export const disconnectWhatsApp = async () => {
+  const { data } = await api.post("/whatsapp/disconnect", {});
   return unwrap(data);
 };

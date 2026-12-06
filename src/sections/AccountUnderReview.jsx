@@ -5,6 +5,12 @@ import useCompany from "../hooks/useCompany";
 import { useWhatsAppStatus } from "../hooks/useWhatsApp";
 import { WA_STATE } from "../services/whatsappService";
 import { NON_APPROVED_STATUSES } from "../services/companyService";
+import { homePathFor, isFleetOwner } from "../utils/roles";
+import { SUPPORT } from "./ContactSupport";
+import FitToViewport from "../components/auth/FitToViewport";
+
+// Optional marketing site for "learn more about RouteX".
+const ABOUT_URL = import.meta.env.VITE_MARKETING_URL || null;
 import {
   HiOutlineCheck,
   HiOutlineBookOpen,
@@ -101,10 +107,13 @@ const AccountUnderReview = () => {
 
   // WhatsApp linking is the step after approval: only read its (backend)
   // status once the account is actually approved.
+  // Only stores link WhatsApp; delivery companies go straight to their home.
   const { companyId } = useCompany();
-  const whatsapp = useWhatsAppStatus(status === "accepted" ? companyId : null);
+  const fleet = isFleetOwner(user);
+  const scope = companyId || user?.id || user?.email;
+  const whatsapp = useWhatsAppStatus(status === "accepted" && !fleet ? scope : null);
   const whatsappConnected = whatsapp.data?.state === WA_STATE.CONNECTED;
-  const whatsappChecking = status === "accepted" && Boolean(companyId) && whatsapp.isLoading;
+  const whatsappChecking = status === "accepted" && !fleet && Boolean(scope) && whatsapp.isLoading;
 
   const checkStatus = useCallback(
     async (signal) => {
@@ -140,7 +149,7 @@ const AccountUnderReview = () => {
     // users here, and skipping straight back would loop between the two.
     const alreadyActivated = localStorage.getItem(ACTIVATED_FLAG_KEY) === "true";
     if (alreadyActivated && !NON_APPROVED_STATUSES.has(user?.status)) {
-      navigate("/dashboard", { replace: true });
+      navigate(homePathFor(user), { replace: true });
       return;
     }
 
@@ -157,9 +166,9 @@ const AccountUnderReview = () => {
       // Set once, for life — future logins skip this page entirely.
       localStorage.setItem(ACTIVATED_FLAG_KEY, "true");
       // Approved but WhatsApp not linked yet → the setup step comes first.
-      navigate(whatsappConnected ? "/dashboard" : "/whatsapp-setup");
+      navigate(fleet || whatsappConnected ? homePathFor(user) : "/whatsapp-setup");
     } else if (status === "rejected") {
-      window.location.href = "mailto:support@smartroute.logistics";
+      window.location.href = `mailto:${SUPPORT.email}`;
     }
   };
 
@@ -172,8 +181,9 @@ const AccountUnderReview = () => {
   return (
     <div className="h-dvh w-full flex overflow-hidden bg-bg font-base text-black">
       {/* Left side - status panel */}
-      <div className="w-full lg:w-[40%] h-full flex items-center justify-center px-6 md:px-10 lg:px-14 py-[clamp(0.5rem,2.2vh,1.5rem)] overflow-y-auto [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden">
-        <div className="w-full max-w-[400px] mx-auto flex flex-col gap-[clamp(1rem,2.4vh,1.5rem)]">
+      <div className="w-full lg:w-[40%] h-full px-6 md:px-10 lg:px-14 overflow-hidden">
+        <FitToViewport>
+        <div className="w-full max-w-[400px] mx-auto flex flex-col gap-[clamp(1rem,2.4vh,1.5rem)] py-6">
           <div className="flex items-center justify-between">
             <RouteXLogo />
             <button
@@ -291,9 +301,10 @@ const AccountUnderReview = () => {
             <div className="flex flex-col">
               <p className="text-xs text-gray font-medium mb-1">In the meantime</p>
 
+              {ABOUT_URL && (
               <button
                 type="button"
-                onClick={() => navigate("/about")}
+                onClick={() => window.open(ABOUT_URL, "_blank", "noopener")}
                 className="flex items-center justify-between py-2.5 border-b border-[color:var(--color-border)] group cursor-pointer"
               >
                 <span className="flex items-center gap-2.5">
@@ -306,10 +317,11 @@ const AccountUnderReview = () => {
                 </span>
                 <HiOutlineArrowRight className="text-sm text-gray group-hover:text-brand transition-colors" />
               </button>
+              )}
 
               <button
                 type="button"
-                onClick={() => (window.location.href = "mailto:support@smartroute.logistics")}
+                onClick={() => (window.location.href = `mailto:${SUPPORT.email}`)}
                 className="flex items-center justify-between py-2.5 group cursor-pointer"
               >
                 <span className="flex items-center gap-2.5">
@@ -390,6 +402,7 @@ const AccountUnderReview = () => {
             </div>
           )}
         </div>
+        </FitToViewport>
       </div>
 
       {/* Right side - hero image, one fully composited asset per state */}

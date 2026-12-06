@@ -1,17 +1,14 @@
 import api from "../api/axios";
 import { fetchAllPages, unwrap } from "../api/envelope";
 
-// Endpoints (Postman "2. Product Management" + gateway Swagger):
-//   POST   /products                        { companyId, name, price, sku, stockQuantity }
-//   GET    /products                        companyId/page/limit/search (query — see orderService)
-//   GET    /products/:companyId/:productId
-//   PATCH  /products/stock                  { companyId, productId, name, sku, isActive }
-//   POST   /products/adjust-stock           { companyId, productId, quantityDelta }
-//   DELETE /products/:companyId/:productId
-
-// The backend exposes no low-stock threshold, so this is a frontend display
-// rule, used only when a product doesn't carry its own threshold field.
-export const DEFAULT_LOW_STOCK_THRESHOLD = 10;
+// Postman "4. Products (SMALL_BUSINESS)". The store is taken from the JWT —
+// sending a different companyId returns 403 — so list/create/update send none.
+//   POST   /products                        { name, sku, price, stockQuantity, isActive }
+//   GET    /products?page&limit&search
+//   GET    /products/:storeId/:productId
+//   PATCH  /products/stock                  { productId, name?, sku?, price?, stockQuantity?, isActive? }
+//   POST   /products/adjust-stock           { productId, quantityDelta, type: RESTOCK | ADJUSTMENT }
+//   DELETE /products/:storeId/:productId
 
 const num = (v) => (v === null || v === undefined || v === "" || isNaN(v) ? null : Number(v));
 
@@ -22,44 +19,35 @@ export const normalizeProduct = (p) => ({
   price: num(p?.price),
   stockQuantity: num(p?.stockQuantity ?? p?.stock ?? p?.quantity),
   isActive: p?.isActive ?? p?.active ?? true,
-  lowStockThreshold: num(p?.lowStockThreshold ?? p?.minStock ?? p?.reorderLevel) ?? DEFAULT_LOW_STOCK_THRESHOLD,
-  updatedAt: p?.updatedAt || null,
   raw: p,
 });
 
-export const stockLevel = (product) => {
-  if (product.stockQuantity === null) return "unknown";
-  if (product.stockQuantity <= 0) return "out";
-  if (product.stockQuantity <= product.lowStockThreshold) return "low";
-  return "ok";
-};
-
-export const fetchAllProducts = async (companyId, { signal } = {}) => {
-  const result = await fetchAllPages("/products", { companyId }, { signal });
+export const fetchAllProducts = async ({ search, signal } = {}) => {
+  const result = await fetchAllPages("/products", search ? { search } : {}, { signal });
   return { ...result, items: result.items.map(normalizeProduct) };
 };
 
-export const getProduct = async (companyId, productId) => {
-  const { data } = await api.get(`/products/${companyId}/${productId}`);
+export const getProduct = async (storeId, productId) => {
+  const { data } = await api.get(`/products/${storeId}/${productId}`);
   return normalizeProduct(unwrap(data));
 };
 
-export const createProduct = async ({ companyId, name, price, sku, stockQuantity }) => {
-  const { data } = await api.post("/products", { companyId, name, price, sku, stockQuantity });
+export const createProduct = async ({ name, sku, price, stockQuantity, isActive = true }) => {
+  const { data } = await api.post("/products", { name, sku, price: Number(price), stockQuantity: Number(stockQuantity), isActive });
+  return normalizeProduct(unwrap(data));
+};
+
+export const updateProduct = async ({ productId, ...changes }) => {
+  const { data } = await api.patch("/products/stock", { productId, ...changes });
   return unwrap(data);
 };
 
-export const updateProduct = async ({ companyId, productId, name, sku, isActive }) => {
-  const { data } = await api.patch("/products/stock", { companyId, productId, name, sku, isActive });
+export const adjustStock = async ({ productId, quantityDelta, type = "ADJUSTMENT" }) => {
+  const { data } = await api.post("/products/adjust-stock", { productId, quantityDelta: Number(quantityDelta), type });
   return unwrap(data);
 };
 
-export const adjustStock = async ({ companyId, productId, quantityDelta }) => {
-  const { data } = await api.post("/products/adjust-stock", { companyId, productId, quantityDelta });
-  return unwrap(data);
-};
-
-export const deleteProduct = async (companyId, productId) => {
-  const { data } = await api.delete(`/products/${companyId}/${productId}`);
+export const deleteProduct = async (storeId, productId) => {
+  const { data } = await api.delete(`/products/${storeId}/${productId}`);
   return unwrap(data);
 };

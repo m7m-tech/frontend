@@ -1,0 +1,12 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="372" height="36" viewBox="0 0 372 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Progress arc">
+<path id="Vector" d="M2 32C124.667 5.33333 247.333 5.33333 370 32" stroke-width="4" stroke-linecap="round" stroke="url(#paint0_linear_0_12)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_12" x1="2.25947e-08" y1="-1.05321e-05" x2="372" y2="-1.05321e-05" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFB49B"/>
+<stop offset="0.5" stop-color="#F5D27A"/>
+<stop offset="1" stop-color="#8FE600"/>
+</linearGradient>
+</defs>
+</svg>

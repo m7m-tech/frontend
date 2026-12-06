@@ -1,10 +1,10 @@
 import { useAuth } from "../context/AuthContext";
-import { readCompanyId, readCompanyProfile } from "../services/companyService";
+import { readAccount, readCompanyId } from "../services/companyService";
 import useResource from "./useResource";
 
 // companyId normally comes from AuthContext's cache. If it's missing (e.g. a
-// session restored from storage before it was ever cached), ask AuthContext's
-// own fetchCurrentUser once — it re-caches the id as a side effect.
+// session restored before it was cached), GET /auth/me is asked once — it
+// re-caches the id as a side effect.
 export default function useCompany() {
   const { user, isAuthenticated, fetchCurrentUser } = useAuth();
   const companyId = readCompanyId(user);
@@ -17,7 +17,7 @@ export default function useCompany() {
 
   return {
     companyId,
-    profile: readCompanyProfile(user),
+    profile: readAccount(user),
     isResolving: !companyId && resolver.isLoading,
   };
 }
