@@ -13,8 +13,19 @@ const statusKey = (companyId) => `wa:status:${companyId}`;
 // Connection status for the header, gate and settings. Fetched once and
 // re-validated at most every minute on navigation — no background polling;
 // polling only happens on the setup screen while waiting for a scan.
+// WhatsApp sessions blink "disconnected" / "connecting" for a few seconds
+// while the server re-opens them. A non-connected answer is confirmed with
+// one more read before the app shows the "WhatsApp disconnected" banner.
+const CONFIRM_AFTER_MS = 8000;
+const readConfirmedStatus = async (companyId) => {
+  const first = await getWhatsAppStatus(companyId);
+  if (first.state === WA_STATE.CONNECTED || first.state === WA_STATE.NOT_CONFIGURED) return first;
+  await new Promise((r) => setTimeout(r, CONFIRM_AFTER_MS));
+  return getWhatsAppStatus(companyId).catch(() => first);
+};
+
 export function useWhatsAppStatus(companyId) {
-  return useResource(companyId ? statusKey(companyId) : null, () => getWhatsAppStatus(companyId), {
+  return useResource(companyId ? statusKey(companyId) : null, () => readConfirmedStatus(companyId), {
     enabled: Boolean(companyId),
     // Gateway budget is ~100 requests / 15 min per IP — re-check sparingly.
     staleTime: 5 * 60000,

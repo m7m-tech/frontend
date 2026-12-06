@@ -56,6 +56,22 @@ export const invalidate = (prefix) => {
   }
 };
 
+/**
+ * Pre-fills an empty key with data the app already has (e.g. one order out
+ * of the orders list), dated as old as its source so normal staleness rules
+ * still apply. Doesn't notify listeners, so it's safe to call during render.
+ */
+export const seedResource = (key, data, at) => {
+  if (getEntry(key)?.data !== undefined) return;
+  entries.set(key, { ...(getEntry(key) || {}), data, error: null, updatedAt: at, checkedAt: at, promise: getEntry(key)?.promise || null });
+};
+
+/** When a key's data was last fetched or checked (0 if never). */
+export const resourceAge = (key) => Date.now() - (getEntry(key)?.checkedAt || 0);
+
+/** Cached data for a key, without subscribing (undefined if never loaded). */
+export const peekResource = (key) => getEntry(key)?.data;
+
 // Store data the app just received from the backend (e.g. from another
 // endpoint) as fresh, so the next read doesn't spend a request re-fetching it.
 export const setResourceData = (key, updater) => {
@@ -63,6 +79,15 @@ export const setResourceData = (key, updater) => {
   const now = Date.now();
   const data = typeof updater === "function" ? updater(entry.data) : updater;
   entries.set(key, { ...entry, data, error: null, updatedAt: now, checkedAt: now });
+  emit(key);
+};
+
+// Change cached data in place (e.g. one order inside the orders list) without
+// marking it freshly fetched, so the list still refreshes on its own schedule.
+export const patchResourceData = (key, updater) => {
+  const entry = getEntry(key);
+  if (entry?.data === undefined) return;
+  entries.set(key, { ...entry, data: updater(entry.data) });
   emit(key);
 };
 

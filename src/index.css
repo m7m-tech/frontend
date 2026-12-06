@@ -31,12 +31,26 @@
   --color-warning: #FDE8E8;
 
   /* App shell (dashboard) */
-  --color-canvas: #F4F5F2;
-  --color-line: #ECECE8;
+  --color-canvas: #F3F3EE;
+  --color-line: #E4E4DF;
   --color-ink-soft: #8A8A85;
   --color-alert: #F04A12;
   --color-alert-soft: #FFEDE6;
   --color-skeleton: #ECEDE9;
+  --color-brand-soft: #EEF9DD;
+  --color-brand-ink: #4C8A00;
+
+  /* Order status pills */
+  --color-st-blue: #2563EB;
+  --color-st-blue-soft: #EEF3FF;
+  --color-st-amber: #B7791F;
+  --color-st-amber-soft: #FFF6DC;
+  --color-st-violet: #7C3AED;
+  --color-st-violet-soft: #F3EEFF;
+  --color-st-green: #3F8F00;
+  --color-st-green-soft: #F0FBD7;
+  --color-st-gray: #7A7A75;
+  --color-st-gray-soft: #F0F0EC;
 
   /* Fonts */
   --font-monument: "Monument Extended", sans-serif;
@@ -191,4 +205,221 @@ body {
 .routex-marker {
   background: transparent;
   border: 0;
+}
+
+/* Order tracking pins: a dot centred on the point + an optional label. */
+.rx-pin {
+  position: relative;
+  width: 0;
+  height: 0;
+}
+.rx-dot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  border-radius: 9999px;
+  box-sizing: content-box;
+}
+.rx-shop .rx-dot {
+  width: 9px;
+  height: 9px;
+  background: #1f1f1f;
+  border: 3px solid #8fe600;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.25);
+}
+.rx-dest .rx-dot {
+  width: 8px;
+  height: 8px;
+  background: #1f1f1f;
+  border: 3px solid #8fe600;
+  box-shadow: 0 0 0 2px #1f1f1f;
+}
+.rx-driver .rx-dot {
+  width: 12px;
+  height: 12px;
+  background: #1f1f1f;
+  border: 4px solid #8fe600;
+  box-shadow: 0 0 0 12px rgba(143, 230, 0, 0.28), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.rx-driver.rx-stale .rx-dot {
+  border-color: #b9b9b4;
+  box-shadow: 0 0 0 10px rgba(120, 120, 115, 0.18);
+}
+.rx-label {
+  position: absolute;
+  top: 0;
+  white-space: nowrap;
+  font-family: var(--font-base);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  padding: 5px 8px;
+  border-radius: 9999px;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #1f1f1f;
+}
+.rx-label.rx-right {
+  left: 14px;
+  transform: translateY(-50%);
+}
+.rx-label.rx-left {
+  right: 14px;
+  transform: translateY(-50%);
+}
+.rx-label.rx-right-dark {
+  left: 26px;
+  transform: translateY(-50%);
+  background: #1f1f1f;
+  color: #fff;
+}
+
+/* Hide scrollbars on horizontally scrolling strips (tabs, chips). */
+.no-scrollbar {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+/* Underlined text links used across the auth screens (lime rule under text). */
+.link-underline {
+  text-decoration: none;
+  background-image: linear-gradient(var(--color-brand), var(--color-brand));
+  background-size: 100% 2px;
+  background-position: 0 100%;
+  background-repeat: no-repeat;
+  padding-bottom: 2px;
+}
+
+@keyframes panel-in {
+  from {
+    transform: translateX(-12px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+/* Full-screen order map: zoom buttons sit under the close button. */
+.rx-expanded .leaflet-top.leaflet-right { top: 44px; }
+
+/* Fleet map: order drop-off pins (round badge with a parcel glyph) and hub. */
+.rx-order {
+  position: relative;
+  width: 0;
+  height: 0;
+}
+.rx-order > span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: #1f1f1f;
+  color: #fff;
+  border: 3px solid #8fe600;
+  box-shadow: 0 4px 12px rgba(20, 20, 20, 0.18);
+  transition: transform 0.15s;
+}
+.rx-order.is-selected > span {
+  transform: translate(-50%, -50%) scale(1.22);
+}
+.rx-order.rx-assigned > span { border-color: #2563eb; }
+.rx-order.rx-waiting > span { border-color: #ffffff; background: #6b6b6b; }
+.rx-order.rx-late > span { background: #f04a12; border-color: #ffffff; }
+.rx-order svg { width: 14px; height: 14px; }
+.rx-hub > span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  transform: translate(-50%, -50%);
+  border-radius: 999px;
+  background: #fff;
+  color: #1f1f1f;
+  border: 1px solid #d0d0d0;
+  box-shadow: 0 4px 12px rgba(20, 20, 20, 0.14);
+}
+.rx-hub svg { width: 14px; height: 14px; }
+
+/* Other drop-offs on the driver's run (live tracking): numbered, ticked when delivered. */
+.rx-stop {
+  position: relative;
+  width: 0;
+  height: 0;
+}
+.rx-stop > span {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform: translate(-50%, -50%);
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 9999px;
+  background: #fff;
+  color: #1f1f1f;
+  border: 2px solid #1f1f1f;
+  font: 600 11px/1 var(--font-base);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.2);
+}
+.rx-stop.is-done > span {
+  background: #8fe600;
+  border-color: #1f1f1f;
+}
+/* Fleet live map: driver badge with first name. */
+.rx-fleet-driver {
+  position: relative;
+  width: 0;
+  height: 0;
+}
+.rx-fleet-driver > .rx-dot {
+  width: 12px;
+  height: 12px;
+  background: #1f1f1f;
+  border: 4px solid #8fe600;
+  box-shadow: 0 0 0 8px rgba(143, 230, 0, 0.25), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+.rx-fleet-driver.is-stale > .rx-dot {
+  border-color: #b9b9b4;
+  box-shadow: 0 0 0 8px rgba(120, 120, 115, 0.18);
+}
+.rx-fleet-driver.is-selected > .rx-dot {
+  box-shadow: 0 0 0 12px rgba(143, 230, 0, 0.4), 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+.rx-fleet-driver > .rx-label {
+  left: 18px;
+  transform: translateY(-50%);
+  background: #1f1f1f;
+  color: #fff;
+}
+
+/* Small entrance motions for map overlays (menus, cards). */
+@keyframes rx-pop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.97); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes rx-rise {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: none; }
 }
