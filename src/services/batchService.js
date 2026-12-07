@@ -11,6 +11,10 @@ import { extractCoords, readRoute } from "../utils/geo";
 export const BATCH_MAX = 25;
 export const BATCH_OPEN = ["OFFERED", "ACCEPTED"];
 
+// Creating a batch plans the route on the server (OSRM + solver) before it
+// answers, which can take longer than the app-wide 30s axios timeout.
+const PLAN_TIMEOUT = 90000;
+
 const toMs = (t) => {
   const n = typeof t === "number" ? t : Date.parse(t);
   return Number.isFinite(n) ? (n < 1e12 ? n * 1000 : n) : null;
@@ -46,14 +50,33 @@ export const normalizeBatch = (b) => ({
   startedAt: b?.startedAt || null,
 });
 
-export const createBatch = async ({ driverId, orderIds }) => {
-  const { data } = await api.post("/batches", { driverId, orderIds });
-  return normalizeBatch(unwrap(data));
-};
-
 export const getBatch = async (batchId) => {
   const { data } = await api.get(`/batches/${batchId}`);
   return normalizeBatch(unwrap(data));
+};
+
+// ApiError from api/axios.js: no status means no response arrived at all
+// (timeout or dropped connection) — the server may still have done the work.
+const isNetworkError = (err) => !err?.status && !!err?.cause;
+
+// After a dropped connection, ask the server whether the batch was created:
+// the order carries its batchId once it joined one.
+const recoverBatch = async (orderIds) => {
+  const { data } = await api.get(`/orders/${orderIds[0]}`);
+  const batchId = unwrap(data)?.batchId;
+  return batchId ? getBatch(batchId) : null;
+};
+
+export const createBatch = async ({ driverId, orderIds }) => {
+  try {
+    const { data } = await api.post("/batches", { driverId, orderIds }, { timeout: PLAN_TIMEOUT });
+    return normalizeBatch(unwrap(data));
+  } catch (err) {
+    if (!isNetworkError(err)) throw err;
+    const recovered = await recoverBatch(orderIds).catch(() => null);
+    if (recovered && recovered.driverId === driverId) return recovered; // it went through on the server
+    throw err;
+  }
 };
 
 export const cancelBatch = async (batchId) => {
@@ -76,6 +99,7 @@ export const batchErrorMessage = (err) => {
   const d = err?.data || {};
   const code = d.code || d.error?.code || d.errorCode || Object.keys(CODES).find((c) => JSON.stringify(d).includes(c));
   if (CODES[code]) return CODES[code];
+  if (isNetworkError(err)) return "The connection dropped while planning the route. Refresh the orders — the batch may already have been sent.";
   if (err?.status === 502) return "RouteX couldn't work out the route right now. Try again in a minute.";
   return err?.message || "Something went wrong. Please try again.";
 };
